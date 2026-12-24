@@ -1,34 +1,48 @@
-import { useState } from 'react'
-import './App.css'
-import convertFile from './convert';
+import { useState } from "react";
+import "./App.css";
+import convertFile from "./convert";
 
 function App() {
-
   // this functions but doesn't work(?)
   const [error, setErr] = useState<string>();
   const [file, setFile] = useState<string>();
   const [isMS, setMS] = useState(false);
+  const [isTest, setTST] = useState(false);
 
   return (
     <>
       <title>.dat Converter</title>
-      <h1>.dat Converter</h1>
+      <h1 style={{ marginBottom: "0em" }}>.dat Converter</h1>
       <p>Convert Health Surveys .csv to a .dat file</p>
 
       <h2>Instructions</h2>
       <ol style={{ textAlign: "left" }}>
-        <li>Make sure the first row has a header (numbers for each question)</li>
-        <li>Make sure the first column is the first question/answer for the survey</li>
-        <li>Make sure you removed any extraneous columns and rows from the CSV</li>
-        <li>Follow the UI below. Your .dat file will be automatically downloaded.</li>
+        <li>
+          Make sure the first row has a header (numbers for each question)
+        </li>
+        <li>
+          Make sure the first column is the first question/answer for the survey
+        </li>
+        <li>
+          Make sure you removed any extraneous columns and rows from the CSV
+        </li>
+        <li>
+          Follow the UI below. Your .dat file will be automatically downloaded.
+        </li>
+        <li>
+          Asterisks that appear in the file indicate an error with the coding of
+          the answers on the survey.
+        </li>
       </ol>
 
       <div>
         The table you export should look like this*:
-        <table style={{
-          marginLeft: "auto",
-          marginRight: "auto"
-        }}>
+        <table
+          style={{
+            marginLeft: "auto",
+            marginRight: "auto",
+          }}
+        >
           <tbody>
             <tr>
               <th>Q1</th>
@@ -36,7 +50,9 @@ function App() {
               <th>Q3</th>
               <th>Q4</th>
               <th>...</th>
-              <th>Q87 <sup>(Final)</sup></th>
+              <th>
+                Q87 <sup>(Final)</sup>
+              </th>
               <th>PCSampleID</th>
             </tr>
             <tr>
@@ -88,49 +104,90 @@ function App() {
         </table>
         <i>*: Column header text does not need to be the same.</i>
       </div>
-
+      <br />
       <div>
-        Drag or select the .csv file here: <input type="file" onChange={async (e) => {
-          const file = e.target.files?.[0];
-          if(!file) return;
-          const reader = new FileReader();
-          reader.readAsText(file, "utf-8");
-          reader.onload = (e) => {
-            const result = e.target?.result;
-            if(typeof result !== "string") return setErr("File was read but error occurred getting result.");
-            setFile(result);
-          }
-          reader.onerror = (e) => {
-            console.log(e);
-            setErr("Error reading file");
-          }
+        Drag or select the .csv file here:{" "}
+        <input
+          type="file"
+          onChange={async (e) => {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.readAsText(file, "utf-8");
+            reader.onload = (e) => {
+              const result = e.target?.result;
+              if (typeof result !== "string")
+                return setErr(
+                  "File was read but error occurred getting result.",
+                );
+              setFile(result);
+            };
+            reader.onerror = (e) => {
+              console.log(e);
+              setErr("Error reading file");
+            };
+          }}
+        />
+        <br />
+        <br />
+        <div style={{ textAlign: "center" }}>
+          <div
+            style={{
+              display: "inline-block",
+            }}
+          >
+            <label>
+              Is this for middle school?{" "}
+              <input
+                type="checkbox"
+                onChange={(e) => setMS((e.target as HTMLInputElement).checked)}
+              />
+            </label>
+            <br />
+            <label>
+              Is the data for CDC tests?{" "}
+              <input
+                type="checkbox"
+                onChange={(e) => setTST((e.target as HTMLInputElement).checked)}
+              />
+            </label>
+          </div>
+        </div>
+        <br />
+        {error && (
+          <div style={{ color: "#d00" }}>
+            <h2 style={{ marginBottom: "0", color: "red" }}>ERROR</h2>
+            {error}
+          </div>
+        )}
+        <input
+          type="button"
+          value="Convert!"
+          onClick={() => {
+            // Process file code
+            if (file === undefined) return setErr("No file given");
+            const result = convertFile(file, isMS, isTest);
+            if (typeof result === "string") return setErr(result);
 
-        }}/><br/>
-        Is this for middle school? <input type="checkbox" onChange={(e) => setMS((e.target as HTMLInputElement).checked)}/><br/>
-        {error && <div style={{ color: "#d00" }}>
-          <h2 style={{ marginBottom: '0', color: "red" }}>ERROR</h2>
-          {error}
-        </div>}
-        <input type="button" value="Convert!" onClick={() => {
-          if(file === undefined) return setErr("No file given");
-          const result = convertFile(file, isMS);
-          if(typeof result === "string") return setErr(result);
-
-          const date = new Date();
-
-          const a = document.createElement('a');
-          const blobURL = URL.createObjectURL(result);
-          a.setAttribute('href', blobURL);
-          a.setAttribute('download', `${isMS ? 'MS' : 'HS'}-${date.toLocaleString('en-US', { year: "numeric", month: "2-digit", day: "2-digit" }).replaceAll("-","_")}.dat`);
-          a.style.display = 'none';
-          document.body.appendChild(a);
-          a.click();
-          document.body.removeChild(a);
-          URL.revokeObjectURL(blobURL);
-        }}/>
+            // Download file code
+            const date = new Date();
+            const a = document.createElement("a");
+            const blobURL = URL.createObjectURL(result);
+            a.setAttribute("href", blobURL);
+            a.setAttribute(
+              "download",
+              `${isTest ? "CDC-TEST-" : ""}${isMS ? "MS" : "HS"}-${date.toLocaleString("en-US", { year: "numeric", month: "2-digit", day: "2-digit" }).replaceAll("-", "_")}.dat`,
+            );
+            a.style.display = "none";
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(blobURL);
+          }}
+        />
       </div>
     </>
-  )
+  );
 }
 
-export default App
+export default App;
